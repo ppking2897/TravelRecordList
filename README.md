@@ -27,7 +27,9 @@
 | 項目 | Android | iOS |
 |---|---|---|
 | 系統版本 | Android 7.0 以上 | 未定 |
-| 建置與實機測試 | 有 | 目前版本還沒在 Mac 上建置過 |
+| 建置 | 有，CI 每次 push 建置 APK | 有，CI 每次 push 在 macOS 上建置模擬器版 App（不簽章） |
+| 共用測試 | CI 在 JVM 上執行 | CI 在 iOS 模擬器上執行 |
+| 實機操作 | 有 | 沒有：App 還沒實際啟動過，畫面與互動未驗證 |
 | 地點搜尋 | 可用（需設定 API key） | 不可用：還沒實作讀取 key |
 | 照片 | 可用 | 不可用 |
 | 路線頁跳轉 Google 地圖 | 可用 | 未驗證 |
@@ -73,8 +75,8 @@ composeApp/src/
 │   └── di/             # Koin 模組加總
 ├── androidMain/        # Android 平台實作（資料庫、照片存檔與選取、分享）
 ├── iosMain/            # iOS 平台實作
-├── commonTest/         # 共用測試：Repository 合約、ViewModel、UseCase、架構規則
-└── androidHostTest/    # 在 JVM 上跑 Room 版 Repository 的測試
+├── commonTest/         # 共用測試：Repository 合約、ViewModel、UseCase
+└── androidHostTest/    # 只在 JVM 上跑：Room 版 Repository、架構規則
 androidApp/             # Android 殼（application module）
 iosApp/                 # iOS 殼（Xcode 專案）
 ```
@@ -96,7 +98,12 @@ iosApp/                 # iOS 殼（Xcode 專案）
    ./gradlew :androidApp:installDebug    # 裝到連接的手機
    ```
 
-3. iOS：用 Xcode 開啟 `iosApp/`（需要 Mac）。
+3. iOS：用 Xcode 開啟 `iosApp/`（需要 Mac）。只要確認建得出來，可以照 CI 的指令建置模擬器版：
+
+   ```bash
+   xcodebuild -project iosApp/iosApp.xcodeproj -target iosApp \
+     -sdk iphonesimulator -arch arm64 -configuration Debug CODE_SIGNING_ALLOWED=NO build
+   ```
 
 ## 測試
 
@@ -105,6 +112,12 @@ iosApp/                 # iOS 殼（Xcode 專案）
 ```
 
 在 JVM 上執行，Windows、macOS、Linux 都能跑。結果檔在 `composeApp/build/test-results/testAndroidHostTest/`。GitHub Actions 每次 push 都會建置 APK 並跑這組測試，結果檔裡的測試數是 0 也會判失敗。
+
+```bash
+./gradlew :composeApp:iosSimulatorArm64Test
+```
+
+在 iOS 模擬器上執行 `commonTest` 的共用測試，需要 macOS。GitHub Actions 每次 push 也會在 macOS 機器上跑這組，同樣以測試數判斷有沒有真的執行。Room 版 Repository 與架構規則的測試只在 JVM 上跑。
 
 - **Repository**：行為規格寫成合約測試，記憶體版與 Room 版綁同一份合約。
 - **ViewModel／UseCase**：用記憶體版資料層組裝，時間相關的邏輯注入固定時鐘。

@@ -4,7 +4,7 @@ import ComposeApp
 @main
 struct iOSApp: App {
     init() {
-        IosPlatformModuleKt.initKoinIos()
+        IosPlatformModuleKt.doInitKoinIos()
     }
 
     var body: some Scene {
